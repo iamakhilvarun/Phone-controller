@@ -1,18 +1,25 @@
+import threading
 import json
 import vgamepad as vg
 from channels.generic.websocket import WebsocketConsumer
 
-
 class PadConsumer(WebsocketConsumer):
 
     def connect(self):
+        self.timer=None
         self.gamepad = vg.VX360Gamepad()
         self.accept()
         print("connected")
         self.send(text_data="Connected to PadConsumer")
 
+    def on_timeout(self):
+        if hasattr(self,"gamepad"):
+            print("timeout: client silent, resetting")
+            self.gamepad.reset()
+            self.gamepad.update()
+    
     def receive(self, text_data=None, bytes_data=None):
-        if text_data == None:
+        if text_data is None:
             return
 
         try:
@@ -47,8 +54,16 @@ class PadConsumer(WebsocketConsumer):
         # Nothing reaches the game until update()
         self.gamepad.update()
         print("w:", w, "a:", a, "s:", s, "d:", d)
+        
+        if self.timer is not None:
+            self.timer.cancel()
+        self.timer = threading.Timer(0.5, self.on_timeout)
+        self.timer.daemon = True
+        self.timer.start()
 
     def disconnect(self, close_code):
+        if self.timer is not None:
+            self.timer.cancel()
         # Release everything so the car can't keep accelerating
         if hasattr(self, "gamepad"):
             self.gamepad.reset()
