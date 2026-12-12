@@ -35,7 +35,11 @@
             if (name === undefined) return;
             state[name] = false;
         });
-
+        window.addEventListener("blur", () => {
+            for (const key in state) {
+                state[key] = false;
+            }
+        });
         // 3. Open the socket to whatever address served this page
         const ws = new WebSocket("ws://" + location.host + "/ws/pad/");
 
