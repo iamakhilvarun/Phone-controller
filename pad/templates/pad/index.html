@@ -19,13 +19,13 @@ const statusEl = document.getElementById("status");
 const keysEl = document.getElementById("keys");
 
 // ---- Key state (lowercase to match the consumer) ----
-const state = { w: false, a: false, s: false, d: false };
+const state = { gas: false, brake: false, left: false, right: false };
 
 const keyMap = {
-    KeyW: "w",
-    KeyA: "a",
-    KeyS: "s",
-    KeyD: "d",
+    KeyW: "gas",
+    KeyS: "brake",
+    KeyA: "left",
+    KeyD: "right",
 };
 
 document.addEventListener("keydown", (event) => {

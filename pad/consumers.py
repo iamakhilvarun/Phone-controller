@@ -33,19 +33,19 @@ class PadConsumer(WebsocketConsumer):
             return
 
         # Read each key safely: missing means not pressed
-        w = bool(data.get("w", False))
-        a = bool(data.get("a", False))
-        s = bool(data.get("s", False))
-        d = bool(data.get("d", False))
+        gas = bool(data.get("gas", False))
+        brake = bool(data.get("brake", False))
+        left = bool(data.get("left", False))
+        right = bool(data.get("right", False))
 
         # Gas = right trigger and Brake = left trigger
-        self.gamepad.right_trigger(value=255 if w else 0)
-        self.gamepad.left_trigger(value=255 if s else 0)
+        self.gamepad.right_trigger(value=255 if gas else 0)
+        self.gamepad.left_trigger(value=255 if brake else 0)
 
         # Steering: A and D together cancel out to centre
-        if a and not d:
+        if left and not right:
             x = -32768
-        elif d and not a:
+        elif right and not left:
             x = 32767
         else:
             x = 0
@@ -53,7 +53,8 @@ class PadConsumer(WebsocketConsumer):
 
         # Nothing reaches the game until update()
         self.gamepad.update()
-        print("w:", w, "a:", a, "s:", s, "d:", d)
+        print("gas:", gas, "brake:", brake, "left:", left, "right:", right)
+
         
         if self.timer is not None:
             self.timer.cancel()
