@@ -10,45 +10,69 @@
 <body>
     <h1>Racing Controller</h1>
     <p id="status">Disconnected</p>
+    <p id="keys"></p>
 
     <script>
-        // Round 1 goes here: key tracking, WebSocket, setInterval
-        // 1. The state: one value per key, lowercase to match the consumer
-        const state = { w: false, a: false, s: false, d: false };
-        // 2. Map physical keys to state names
-        const keyMap = {
-            KeyW: "w",
-            KeyA: "a",
-            KeyS: "s",
-            KeyD: "d",
-        };
+        
+// ---- Elements ----
+const statusEl = document.getElementById("status");
+const keysEl = document.getElementById("keys");
 
-        document.addEventListener("keydown", (event) => {
-            if (event.repeat) return;           // ignore auto-repeat while held
-            const name = keyMap[event.code];
-            if (name === undefined) return;     // not one of our keys
-            state[name] = true;
-        });
+// ---- Key state (lowercase to match the consumer) ----
+const state = { w: false, a: false, s: false, d: false };
 
-        document.addEventListener("keyup", (event) => {
-            const name = keyMap[event.code];
-            if (name === undefined) return;
-            state[name] = false;
-        });
-        window.addEventListener("blur", () => {
-            for (const key in state) {
-                state[key] = false;
-            }
-        });
-        // 3. Open the socket to whatever address served this page
-        const ws = new WebSocket("ws://" + location.host + "/ws/pad/");
+const keyMap = {
+    KeyW: "w",
+    KeyA: "a",
+    KeyS: "s",
+    KeyD: "d",
+};
 
-        // 4. Send the full state every 50 ms
-        setInterval(() => {
-            if (ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify(state));
-            }
-        }, 50);
+document.addEventListener("keydown", (event) => {
+    if (event.repeat) return;
+    const name = keyMap[event.code];
+    if (name === undefined) return;
+    state[name] = true;
+});
+
+document.addEventListener("keyup", (event) => {
+    const name = keyMap[event.code];
+    if (name === undefined) return;
+    state[name] = false;
+});
+
+// Release everything if the page loses focus
+window.addEventListener("blur", () => {
+    for (const key in state) {
+        state[key] = false;
+    }
+});
+
+// ---- WebSocket with auto-reconnect ----
+let ws;
+
+function connect() {
+    ws = new WebSocket("ws://" + location.host + "/ws/pad/");
+
+    ws.onopen = () => {
+        statusEl.textContent = "Connected";
+    };
+
+    ws.onclose = () => {
+        statusEl.textContent = "Disconnected";
+        setTimeout(connect, 1000);   // try again after 1 second
+    };
+}
+
+connect();
+
+// ---- Send the state every 50 ms (created once, outside connect) ----
+setInterval(() => {
+    keysEl.textContent = JSON.stringify(state);
+    if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(state));
+    }
+}, 50);  
     </script>
 </body>
 
