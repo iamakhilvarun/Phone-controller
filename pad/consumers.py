@@ -3,6 +3,9 @@ import json
 import vgamepad as vg
 from channels.generic.websocket import WebsocketConsumer
 
+A_BUTTON = vg.XUSB_BUTTON.XUSB_GAMEPAD_A
+B_BUTTON = vg.XUSB_BUTTON.XUSB_GAMEPAD_B
+
 
 class PadConsumer(WebsocketConsumer):
 
@@ -37,8 +40,9 @@ class PadConsumer(WebsocketConsumer):
         brake = bool(data.get("brake", False))
         left = bool(data.get("left", False))
         right = bool(data.get("right", False))
+        simple = data.get("mode") == "simple"   # anything else = standard
 
-        # Gas = right trigger, brake = left trigger
+        # Standard layout, used by real games
         self.gamepad.right_trigger(value=255 if gas else 0)
         self.gamepad.left_trigger(value=255 if brake else 0)
 
@@ -49,28 +53,35 @@ class PadConsumer(WebsocketConsumer):
         else:
             x = 0
 
-        if gas and not brake:
-            y = 32767
-        elif brake and not gas:
-            y = -32768
-        else:
-            y = 0
+        # Simple mode only: extra signals for basic browser games
+        y = 0
+        press_a = False
+        press_b = False
+        if simple:
+            if gas and not brake:
+                y = 32767
+            elif brake and not gas:
+                y = -32768
+            press_a = gas
+            press_b = brake
 
         self.gamepad.left_joystick(x_value=x, y_value=y)
 
-        # EXPERIMENT: also press A for gas and B for brake
-        if gas:
-            self.gamepad.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_A)
+        # A and B are set every message, so they are always released
+        # in standard mode (including right after switching modes)
+        if press_a:
+            self.gamepad.press_button(button=A_BUTTON)
         else:
-            self.gamepad.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_A)
+            self.gamepad.release_button(button=A_BUTTON)
 
-        if brake:
-            self.gamepad.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_B)
+        if press_b:
+            self.gamepad.press_button(button=B_BUTTON)
         else:
-            self.gamepad.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_B)
+            self.gamepad.release_button(button=B_BUTTON)
 
         self.gamepad.update()
-        print("gas:", gas, "brake:", brake, "left:", left, "right:", right)
+        print("mode:", "simple" if simple else "standard",
+              "gas:", gas, "brake:", brake, "left:", left, "right:", right)
 
         # Watchdog: restart the countdown on every valid message
         if self.timer is not None:

@@ -6,147 +6,184 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Racing Controller</title>
     <style>
-    html, body {
-        margin: 0;
-        height: 100%;
-        background: #111;
-        color: #eee;
-        font-family: sans-serif;
-        touch-action: none;
-        user-select: none;
-        -webkit-user-select: none;
-    }
-    #status, #keys { margin: 8px 16px; font-size: 14px; }
-    .pad {
-        position: fixed;
-        bottom: 0; left: 0; right: 0;
-        height: 60%;
-        display: flex;
-        justify-content: space-between;
-        padding: 16px;
-        gap: 16px;
-    }
-    .side { display: flex; gap: 16px; flex: 1; }
-    .btn {
-        flex: 1;
-        font-size: 24px;
-        border: none;
-        border-radius: 16px;
-        background: #333;
-        color: #eee;
-        touch-action: none;
-        user-select: none;
-        -webkit-user-select: none;
-    }
-    .btn.active { background: #2a7; }
-</style>
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: #111;
+            color: #eee;
+            font-family: sans-serif;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #status,
+        #keys {
+            margin: 8px 16px;
+            font-size: 14px;
+        }
+
+        .pad {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60%;
+            display: flex;
+            justify-content: space-between;
+            padding: 16px;
+            gap: 16px;
+        }
+
+        .side {
+            display: flex;
+            gap: 16px;
+            flex: 1;
+        }
+
+        .btn {
+            flex: 1;
+            font-size: 24px;
+            border: none;
+            border-radius: 16px;
+            background: #333;
+            color: #eee;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .btn.active {
+            background: #2a7;
+        }
+
+        .mode {
+            margin: 0 16px 8px;
+            padding: 8px 14px;
+            font-size: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #444;
+            color: #eee;
+        }
+    </style>
 </head>
 
 <body>
     <h1>Racing Controller</h1>
     <p id="status">Disconnected</p>
     <p id="keys"></p>
+    <button id="modeBtn" class="mode">Mode: standard</button>
 
     <div class="pad">
-    <div class="side">
-        <button class="btn" data-key="left">◀</button>
-        <button class="btn" data-key="right">▶</button>
+        <div class="side">
+            <button class="btn" data-key="left">◀</button>
+            <button class="btn" data-key="right">▶</button>
+        </div>
+        <div class="side">
+            <button class="btn" data-key="brake">BRAKE</button>
+            <button class="btn" data-key="gas">GAS</button>
+        </div>
     </div>
-    <div class="side">
-        <button class="btn" data-key="brake">BRAKE</button>
-        <button class="btn" data-key="gas">GAS</button>
-    </div>
-</div>
 
     <script>
-        
-// ---- Elements ----
-const statusEl = document.getElementById("status");
-const keysEl = document.getElementById("keys");
 
-// ---- Key state (lowercase to match the consumer) ----
-const state = { gas: false, brake: false, left: false, right: false };
+        // ---- Elements ----
+        const statusEl = document.getElementById("status");
+        const keysEl = document.getElementById("keys");
+        const modeBtn = document.getElementById("modeBtn");
 
-const keyMap = {
-    KeyW: "gas",
-    KeyS: "brake",
-    KeyA: "left",
-    KeyD: "right",
-};
+        let mode = "standard";
 
-document.addEventListener("keydown", (event) => {
-    if (event.repeat) return;
-    const name = keyMap[event.code];
-    if (name === undefined) return;
-    state[name] = true;
-});
+        modeBtn.addEventListener("click", () => {
+            mode = (mode === "standard") ? "simple" : "standard";
+            modeBtn.textContent = "Mode: " + mode;
+        })
 
-document.addEventListener("keyup", (event) => {
-    const name = keyMap[event.code];
-    if (name === undefined) return;
-    state[name] = false;
-});
+        // ---- Key state (lowercase to match the consumer) ----
+        const state = { gas: false, brake: false, left: false, right: false };
 
-// Release everything if the page loses focus
-window.addEventListener("blur", () => {
-    for (const key in state) {
-        state[key] = false;
-    }
-});
-// ---- Touch buttons ----
-document.querySelectorAll(".btn").forEach((btn) => {
-    const name = btn.dataset.key;
+        const keyMap = {
+            KeyW: "gas",
+            KeyS: "brake",
+            KeyA: "left",
+            KeyD: "right",
+        };
 
-    const press = (event) => {
-        event.preventDefault();
-        btn.setPointerCapture(event.pointerId);
-        state[name] = true;
-        btn.classList.add("active");
-    };
-    const release = () => {
-        state[name] = false;
-        btn.classList.remove("active");
-    };
+        document.addEventListener("keydown", (event) => {
+            if (event.repeat) return;
+            const name = keyMap[event.code];
+            if (name === undefined) return;
+            state[name] = true;
+        });
 
-    btn.addEventListener("pointerdown", press);
-    btn.addEventListener("pointerup", release);
-    btn.addEventListener("pointercancel", release);
-    btn.addEventListener("contextmenu", (e) => e.preventDefault());
-});
+        document.addEventListener("keyup", (event) => {
+            const name = keyMap[event.code];
+            if (name === undefined) return;
+            state[name] = false;
+        });
 
-// Release everything if the page is hidden (screen lock, app switch)
-document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-        for (const key in state) state[key] = false;
-        document.querySelectorAll(".btn").forEach((b) => b.classList.remove("active"));
-    }
-});
+        // Release everything if the page loses focus
+        window.addEventListener("blur", () => {
+            for (const key in state) {
+                state[key] = false;
+            }
+        });
+        // ---- Touch buttons ----
+        document.querySelectorAll(".btn").forEach((btn) => {
+            const name = btn.dataset.key;
 
-// ---- WebSocket with auto-reconnect ----
-let ws;
+            const press = (event) => {
+                event.preventDefault();
+                btn.setPointerCapture(event.pointerId);
+                state[name] = true;
+                btn.classList.add("active");
+            };
+            const release = () => {
+                state[name] = false;
+                btn.classList.remove("active");
+            };
 
-function connect() {
-    ws = new WebSocket("ws://" + location.host + "/ws/pad/");
+            btn.addEventListener("pointerdown", press);
+            btn.addEventListener("pointerup", release);
+            btn.addEventListener("pointercancel", release);
+            btn.addEventListener("contextmenu", (e) => e.preventDefault());
+        });
 
-    ws.onopen = () => {
-        statusEl.textContent = "Connected";
-    };
+        // Release everything if the page is hidden (screen lock, app switch)
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+                for (const key in state) state[key] = false;
+                document.querySelectorAll(".btn").forEach((b) => b.classList.remove("active"));
+            }
+        });
 
-    ws.onclose = () => {
-        statusEl.textContent = "Disconnected";
-        setTimeout(connect, 1000);   // try again after 1 second
-    };
-}
+        // WebSocket with auto-reconnect
+        let ws;
 
-connect();
+        function connect() {
+            ws = new WebSocket("ws://" + location.host + "/ws/pad/");
 
-// ---- Send the state every 50 ms (created once, outside connect) ----
-setInterval(() => {
-    keysEl.textContent = JSON.stringify(state);
-    if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify(state));
-    }
-}, 50);  
+            ws.onopen = () => {
+                statusEl.textContent = "Connected";
+            };
+
+            ws.onclose = () => {
+                statusEl.textContent = "Disconnected";
+                setTimeout(connect, 1000);   // try again after 1 second
+            };
+        }
+
+        connect();
+
+        // Send the state every 50 ms (created once, outside connect)
+        setInterval(() => {
+            keysEl.textContent = JSON.stringify(state);
+            if (ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ ...state, mode: mode }));
+            }
+        }, 50);
     </script>
 </body>
 
