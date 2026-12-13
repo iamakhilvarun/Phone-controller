@@ -54,34 +54,19 @@
 ```bash
 git clone <your-repo-url>
 cd controller
-```
  
-```bash
 python -m venv .venv
-```
- 
-```bash
 .venv\Scripts\activate
-```
  
-```bash
 pip install -r requirements.txt
-```
- 
-```bash
 python manage.py migrate
 ```
- 
-&nbsp;
  
 ### 3. Run
  
 ```bash
 python manage.py runserver 0.0.0.0:8000
 ```
- 
-&nbsp;
- 
 ### 4. Connect your phone
  
 1. Find the PC's IPv4 address:
